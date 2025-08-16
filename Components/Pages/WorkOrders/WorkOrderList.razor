@@ -1,0 +1,288 @@
+@page "/workorders"
+@page "/workorders/list"
+@using Equipment_Maintenance_Tracker.Models
+@using Equipment_Maintenance_Tracker.Services
+@inject IWorkOrderService WorkOrderService
+@inject IEquipmentService EquipmentService
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<PageTitle>Work Orders</PageTitle>
+
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="row">
+        <div class="col-12">
+            <div class="jumbotron bg-info text-white p-3 rounded mb-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="display-5">
+                            <i class="bi bi-clipboard-check me-3"></i>Work Order Management
+                        </h1>
+                        <p class="lead mb-0">Track, manage, and monitor maintenance work orders for your equipment.</p>
+                    </div>
+                    <a href="/workorders/create" class="btn btn-outline-light btn-lg">
+                        <i class="bi bi-plus"></i> Create Work Order
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <!-- Search and Filter Section -->
+            <div class="jumbotron bg-info text-white p-3 rounded mb-4">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="searchTerm" class="form-label text-white">
+                            <i class="bi bi-search me-2"></i>Search Work Orders
+                        </label>
+                        <input type="text" class="form-control" id="searchTerm" 
+                               @bind="searchTerm" @onkeypress="OnSearchKeyPress"
+                               placeholder="Search by title, description, assignee, or equipment..." />
+                    </div>
+                    <div class="col-md-3">
+                        <label for="statusFilter" class="form-label text-white">
+                            <i class="bi bi-funnel me-2"></i>Status Filter
+                        </label>
+                        <select class="form-select" id="statusFilter" @bind="selectedStatus">
+                            <option value="">All Statuses</option>
+                            @foreach (var status in Enum.GetValues<WorkOrderStatus>())
+                            {
+                                <option value="@status">@status</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label for="priorityFilter" class="form-label text-white">
+                            <i class="bi bi-exclamation-triangle me-2"></i>Priority Filter
+                        </label>
+                        <select class="form-select" id="priorityFilter" @bind="selectedPriority">
+                            <option value="">All Priorities</option>
+                            @foreach (var priority in Enum.GetValues<WorkOrderPriority>())
+                            {
+                                <option value="@priority">@priority</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <button class="btn btn-outline-light me-2" @onclick="SearchWorkOrders">
+                            <i class="bi bi-search"></i> Search
+                        </button>
+                        <button class="btn btn-outline-light" @onclick="ClearSearch">
+                            <i class="bi bi-x-circle"></i> Clear
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Work Orders List -->
+            @if (isLoading)
+            {
+                <div class="text-center py-5">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            }
+            else if (workOrderList?.Any() == true)
+            {
+                <div class="jumbotron bg-info text-white p-3 rounded">
+                    <h5 class="mb-3">
+                        <i class="bi bi-list-ul me-2"></i>Work Orders List
+                    </h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0 rounded overflow-hidden">
+                            <thead>
+                                <tr>
+                                    <th>
+                                        <i class="bi bi-card-text me-2"></i>Title
+                                    </th>
+                                    <th>
+                                        <i class="bi bi-gear me-2"></i>Equipment
+                                    </th>
+                                    <th>
+                                        <i class="bi bi-tags me-2"></i>Type
+                                    </th>
+                                    <th>
+                                        <i class="bi bi-exclamation-triangle me-2"></i>Priority
+                                    </th>
+                                    <th>
+                                        <i class="bi bi-activity me-2"></i>Status
+                                    </th>
+                                    <th>
+                                        <i class="bi bi-person me-2"></i>Assigned To
+                                    </th>
+                                    <th>
+                                        <i class="bi bi-calendar me-2"></i>Created
+                                    </th>
+                                    <th>
+                                        <i class="bi bi-tools me-2"></i>Actions
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var workOrder in workOrderList)
+                                {
+                                    <tr style="background: linear-gradient(to right, #e9ecef, #dee2e6, #e9ecef) !important;">
+                                        <td class="align-middle">
+                                            <div class="d-flex flex-column justify-content-center">
+                                                <strong>@workOrder.Title</strong>
+                                                @if (!string.IsNullOrEmpty(workOrder.Description))
+                                                {
+                                                    <small class="text-muted">@(workOrder.Description.Length > 50 ? workOrder.Description.Substring(0, 50) + "..." : workOrder.Description)</small>
+                                                }
+                                            </div>
+                                        </td>
+                                        <td class="align-middle">@workOrder.Equipment?.Name</td>
+                                        <td class="align-middle">
+                                            <span class="badge @GetTypeBadgeClass(workOrder.Type)">
+                                                @workOrder.Type
+                                            </span>
+                                        </td>
+                                        <td class="align-middle">
+                                            <span class="badge @GetPriorityBadgeClass(workOrder.Priority)">
+                                                @workOrder.Priority
+                                            </span>
+                                        </td>
+                                        <td class="align-middle">
+                                            <span class="badge @GetStatusBadgeClass(workOrder.Status)">
+                                                @workOrder.Status
+                                            </span>
+                                        </td>
+                                        <td class="align-middle">@(workOrder.AssignedTo ?? "Unassigned")</td>
+                                        <td class="align-middle">@workOrder.CreatedDate.ToString("MM/dd/yyyy")</td>
+                                        <td class="align-middle">
+                                            <div class="btn-group btn-group-sm">
+                                                <a href="/workorders/details/@workOrder.Id" class="btn btn-outline-info">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+                                                <a href="/workorders/edit/@workOrder.Id" class="btn btn-outline-primary">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                                <button class="btn btn-outline-danger" @onclick="() => DeleteWorkOrder(workOrder.Id)">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="jumbotron bg-info text-white p-3 rounded text-center">
+                    <div>
+                        <i class="bi bi-inbox fs-1"></i>
+                        <h4 class="text-white">No Work Orders Found</h4>
+                        <p class="text-white mb-0">Try adjusting your search criteria or create a new work order.</p>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private IEnumerable<WorkOrder>? workOrderList;
+    private string searchTerm = string.Empty;
+    private WorkOrderStatus? selectedStatus = null;
+    private WorkOrderPriority? selectedPriority = null;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadWorkOrders();
+    }
+
+    private async Task LoadWorkOrders()
+    {
+        isLoading = true;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(searchTerm) && !selectedStatus.HasValue && !selectedPriority.HasValue)
+            {
+                workOrderList = await WorkOrderService.GetAllWorkOrdersAsync();
+            }
+            else
+            {
+                workOrderList = await WorkOrderService.SearchWorkOrdersAsync(searchTerm, selectedStatus, selectedPriority, null);
+            }
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task SearchWorkOrders()
+    {
+        await LoadWorkOrders();
+    }
+
+    private async Task ClearSearch()
+    {
+        searchTerm = string.Empty;
+        selectedStatus = null;
+        selectedPriority = null;
+        await LoadWorkOrders();
+    }
+
+    private async Task OnSearchKeyPress(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await SearchWorkOrders();
+        }
+    }
+
+    private async Task DeleteWorkOrder(int id)
+    {
+        if (await WorkOrderService.DeleteWorkOrderAsync(id))
+        {
+            await LoadWorkOrders();
+        }
+    }
+
+    private string GetStatusBadgeClass(WorkOrderStatus status)
+    {
+        return status switch
+        {
+            WorkOrderStatus.Open => "bg-primary",
+            WorkOrderStatus.InProgress => "bg-warning text-dark",
+            WorkOrderStatus.OnHold => "bg-secondary",
+            WorkOrderStatus.Completed => "bg-success",
+            WorkOrderStatus.Cancelled => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+
+    private string GetPriorityBadgeClass(WorkOrderPriority priority)
+    {
+        return priority switch
+        {
+            WorkOrderPriority.Low => "bg-info",
+            WorkOrderPriority.Medium => "bg-warning text-dark",
+            WorkOrderPriority.High => "bg-orange text-white",
+            WorkOrderPriority.Critical => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+
+    private string GetTypeBadgeClass(WorkOrderType type)
+    {
+        return type switch
+        {
+            WorkOrderType.Preventive => "bg-success",
+            WorkOrderType.Corrective => "bg-warning text-dark",
+            WorkOrderType.Emergency => "bg-danger",
+            WorkOrderType.Inspection => "bg-info",
+            WorkOrderType.Calibration => "bg-secondary",
+            _ => "bg-secondary"
+        };
+    }
+}

@@ -1,0 +1,28 @@
+# Build outputs
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# User-specific files
+*.userosscache
+*.sln.docstates
+
+# Build results
+*.dll
+*.exe
+*.pdb
+*.log
+
+# NuGet Packages
+*.nupkg
+packages/
+
+# Test results
+TestResults/
+/.claude

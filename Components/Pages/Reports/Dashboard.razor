@@ -1,0 +1,362 @@
+@page "/reports"
+@page "/reports/dashboard"
+@using Equipment_Maintenance_Tracker.Models
+@using Equipment_Maintenance_Tracker.Services
+@inject IReportsService ReportsService
+@rendermode InteractiveServer
+
+<PageTitle>Reports & Analytics Dashboard</PageTitle>
+
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="row">
+        <div class="col-12">
+            <div class="jumbotron bg-info text-white p-3 rounded mb-4">
+                <h1 class="display-5">
+                    <i class="bi bi-graph-up me-3"></i>Reports & Analytics Dashboard
+                </h1>
+                <p class="lead mb-0">Comprehensive insights into your equipment maintenance operations and performance metrics.</p>
+            </div>
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading dashboard...</span>
+            </div>
+        </div>
+    }
+    else if (dashboardData?.Metrics != null)
+    {
+        <!-- Key Metrics Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="card bg-primary text-white h-100">
+                    <div class="card-body text-center">
+                        <i class="bi bi-gear-wide-connected fs-1 mb-2"></i>
+                        <h4 class="card-title">@dashboardData.Metrics.TotalEquipment</h4>
+                        <p class="card-text">Total Equipment</p>
+                        <small>@dashboardData.Metrics.OperationalEquipment Operational</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card bg-success text-white h-100">
+                    <div class="card-body text-center">
+                        <i class="bi bi-clipboard-check fs-1 mb-2"></i>
+                        <h4 class="card-title">@dashboardData.Metrics.TotalWorkOrders</h4>
+                        <p class="card-text">Total Work Orders</p>
+                        <small>@dashboardData.Metrics.CompletedWorkOrders Completed</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card bg-warning text-dark h-100">
+                    <div class="card-body text-center">
+                        <i class="bi bi-exclamation-triangle fs-1 mb-2"></i>
+                        <h4 class="card-title">@dashboardData.Metrics.OverdueWorkOrders</h4>
+                        <p class="card-text">Overdue Work Orders</p>
+                        <small>@dashboardData.Metrics.InProgressWorkOrders In Progress</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card bg-info text-white h-100">
+                    <div class="card-body text-center">
+                        <i class="bi bi-currency-dollar fs-1 mb-2"></i>
+                        <h4 class="card-title">$@dashboardData.Metrics.TotalActualCost.ToString("N0")</h4>
+                        <p class="card-text">Total Costs</p>
+                        <small>$@dashboardData.Metrics.AverageCostPerWorkOrder.ToString("N0") Avg per WO</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="row mb-4">
+            <!-- Equipment Status Distribution -->
+            <div class="col-md-6 mb-3">
+                <div class="jumbotron bg-info text-white p-3 rounded h-100">
+                    <h5 class="mb-3">
+                        <i class="bi bi-pie-chart me-2"></i>Equipment Status Distribution
+                    </h5>
+                    @if (dashboardData.EquipmentStatusData?.Any() == true)
+                    {
+                        <div class="row">
+                            @foreach (var statusData in dashboardData.EquipmentStatusData)
+                            {
+                                <div class="col-12 mb-2">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="badge @GetEquipmentStatusBadgeClass(statusData.Status) me-2">
+                                            @statusData.Status
+                                        </span>
+                                        <span>@statusData.Count (@statusData.Percentage.ToString("F1")%)</span>
+                                    </div>
+                                    <div class="progress mt-1" style="height: 8px;">
+                                        <div class="progress-bar @GetEquipmentStatusProgressClass(statusData.Status)" 
+                                             style="width: @statusData.Percentage%"></div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Work Order Status Distribution -->
+            <div class="col-md-6 mb-3">
+                <div class="jumbotron bg-info text-white p-3 rounded h-100">
+                    <h5 class="mb-3">
+                        <i class="bi bi-bar-chart me-2"></i>Work Order Status Distribution
+                    </h5>
+                    @if (dashboardData.WorkOrderStatusData?.Any() == true)
+                    {
+                        <div class="row">
+                            @foreach (var statusData in dashboardData.WorkOrderStatusData)
+                            {
+                                <div class="col-12 mb-2">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="badge @GetWorkOrderStatusBadgeClass(statusData.Status) me-2">
+                                            @statusData.Status
+                                        </span>
+                                        <span>@statusData.Count (@statusData.Percentage.ToString("F1")%)</span>
+                                    </div>
+                                    <div class="progress mt-1" style="height: 8px;">
+                                        <div class="progress-bar @GetWorkOrderStatusProgressClass(statusData.Status)" 
+                                             style="width: @statusData.Percentage%"></div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Additional Metrics Row -->
+        <div class="row mb-4">
+            <!-- Performance Metrics -->
+            <div class="col-md-4 mb-3">
+                <div class="jumbotron bg-info text-white p-3 rounded h-100">
+                    <h5 class="mb-3">
+                        <i class="bi bi-speedometer2 me-2"></i>Performance Metrics
+                    </h5>
+                    <div class="row text-center">
+                        <div class="col-12 mb-3">
+                            <h6>Avg Completion Time</h6>
+                            <span class="fs-4">@dashboardData.Metrics.AverageCompletionTimeInDays.ToString("F1") days</span>
+                        </div>
+                        <div class="col-12">
+                            <h6>This Month Completed</h6>
+                            <span class="fs-4">@dashboardData.Metrics.WorkOrdersCompletedThisMonth</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Equipment Requiring Maintenance -->
+            <div class="col-md-8 mb-3">
+                <div class="jumbotron bg-info text-white p-3 rounded h-100">
+                    <h5 class="mb-3">
+                        <i class="bi bi-tools me-2"></i>Equipment Requiring Maintenance
+                    </h5>
+                    @if (dashboardData.EquipmentRequiringMaintenance?.Any() == true)
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm text-white">
+                                <thead>
+                                    <tr>
+                                        <th>Equipment</th>
+                                        <th>Location</th>
+                                        <th>Status</th>
+                                        <th>Next Maintenance</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var equipment in dashboardData.EquipmentRequiringMaintenance.Take(5))
+                                    {
+                                        <tr>
+                                            <td>@equipment.Name</td>
+                                            <td>@equipment.Location</td>
+                                            <td>
+                                                <span class="badge @GetEquipmentStatusBadgeClass(equipment.Status)">
+                                                    @equipment.Status
+                                                </span>
+                                            </td>
+                                            <td>
+                                                @if (equipment.NextMaintenanceDate.HasValue)
+                                                {
+                                                    var isOverdue = equipment.NextMaintenanceDate < DateTime.Now;
+                                                    <span class="@(isOverdue ? "text-warning fw-bold" : "")">
+                                                        @equipment.NextMaintenanceDate?.ToString("MM/dd/yyyy")
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">Not scheduled</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        @if (dashboardData.EquipmentRequiringMaintenance.Count() > 5)
+                        {
+                            <small class="text-muted">Showing 5 of @dashboardData.EquipmentRequiringMaintenance.Count() items</small>
+                        }
+                    }
+                    else
+                    {
+                        <p class="text-center mb-0">
+                            <i class="bi bi-check-circle fs-3"></i><br>
+                            All equipment is up to date!
+                        </p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="row">
+            <div class="col-12">
+                <div class="jumbotron bg-info text-white p-3 rounded">
+                    <h5 class="mb-3">
+                        <i class="bi bi-clock-history me-2"></i>Recent Work Orders
+                    </h5>
+                    @if (dashboardData.RecentWorkOrders?.Any() == true)
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover text-white">
+                                <thead>
+                                    <tr>
+                                        <th>Title</th>
+                                        <th>Equipment</th>
+                                        <th>Type</th>
+                                        <th>Priority</th>
+                                        <th>Status</th>
+                                        <th>Created</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var workOrder in dashboardData.RecentWorkOrders.Take(8))
+                                    {
+                                        <tr>
+                                            <td>@workOrder.Title</td>
+                                            <td>@workOrder.Equipment.Name</td>
+                                            <td>
+                                                <span class="badge bg-secondary">@workOrder.Type</span>
+                                            </td>
+                                            <td>
+                                                <span class="badge @GetPriorityBadgeClass(workOrder.Priority)">
+                                                    @workOrder.Priority
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="badge @GetWorkOrderStatusBadgeClass(workOrder.Status)">
+                                                    @workOrder.Status
+                                                </span>
+                                            </td>
+                                            <td>@workOrder.CreatedDate.ToString("MM/dd/yyyy")</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-center mb-0">No recent work orders found.</p>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private DashboardData? dashboardData;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDashboardData();
+    }
+
+    private async Task LoadDashboardData()
+    {
+        isLoading = true;
+        try
+        {
+            dashboardData = await ReportsService.GetDashboardDataAsync();
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private string GetEquipmentStatusBadgeClass(EquipmentStatus status)
+    {
+        return status switch
+        {
+            EquipmentStatus.Operational => "bg-success",
+            EquipmentStatus.MaintenanceRequired => "bg-warning text-dark",
+            EquipmentStatus.OutOfService => "bg-danger",
+            EquipmentStatus.Decommissioned => "bg-secondary",
+            _ => "bg-secondary"
+        };
+    }
+
+    private string GetEquipmentStatusProgressClass(EquipmentStatus status)
+    {
+        return status switch
+        {
+            EquipmentStatus.Operational => "bg-success",
+            EquipmentStatus.MaintenanceRequired => "bg-warning",
+            EquipmentStatus.OutOfService => "bg-danger",
+            EquipmentStatus.Decommissioned => "bg-secondary",
+            _ => "bg-secondary"
+        };
+    }
+
+    private string GetWorkOrderStatusBadgeClass(WorkOrderStatus status)
+    {
+        return status switch
+        {
+            WorkOrderStatus.Open => "bg-primary",
+            WorkOrderStatus.InProgress => "bg-info text-dark",
+            WorkOrderStatus.OnHold => "bg-warning text-dark",
+            WorkOrderStatus.Completed => "bg-success",
+            WorkOrderStatus.Cancelled => "bg-secondary",
+            _ => "bg-secondary"
+        };
+    }
+
+    private string GetWorkOrderStatusProgressClass(WorkOrderStatus status)
+    {
+        return status switch
+        {
+            WorkOrderStatus.Open => "bg-primary",
+            WorkOrderStatus.InProgress => "bg-info",
+            WorkOrderStatus.OnHold => "bg-warning",
+            WorkOrderStatus.Completed => "bg-success",
+            WorkOrderStatus.Cancelled => "bg-secondary",
+            _ => "bg-secondary"
+        };
+    }
+
+    private string GetPriorityBadgeClass(WorkOrderPriority priority)
+    {
+        return priority switch
+        {
+            WorkOrderPriority.Low => "bg-success",
+            WorkOrderPriority.Medium => "bg-warning text-dark",
+            WorkOrderPriority.High => "bg-danger",
+            WorkOrderPriority.Critical => "bg-dark",
+            _ => "bg-secondary"
+        };
+    }
+}

@@ -1,0 +1,161 @@
+@page "/equipment/create"
+@using Equipment_Maintenance_Tracker.Models
+@using Equipment_Maintenance_Tracker.Services
+@using System.ComponentModel.DataAnnotations
+@inject IEquipmentService EquipmentService
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<PageTitle>Add Equipment</PageTitle>
+
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="row">
+        <div class="col-12">
+            <div class="jumbotron bg-info text-white p-3 rounded mb-4">
+                <h1 class="display-5">
+                    <i class="bi bi-plus-circle me-3"></i>Add New Equipment
+                </h1>
+                <p class="lead mb-0">Register new equipment in your maintenance tracking system.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card jumbotron bg-info">
+                <div class="card-header p-3 rounded-top mb-0" style="background: transparent;">
+                    <h3 class="card-title mb-0 text-white">
+                        <i class="bi bi-clipboard-data me-2"></i>Equipment Details
+                    </h3>
+                </div>
+                <div class="card-body text-white">
+                    <EditForm Model="equipment" OnValidSubmit="HandleValidSubmit" FormName="EquipmentCreateForm">
+                        <DataAnnotationsValidator />
+                        
+                        <div class="row g-3">
+                            <!-- Name -->
+                            <div class="col-md-6">
+                                <label for="name" class="form-label">Name <span class="text-danger">*</span></label>
+                                <InputText id="name" class="form-control" @bind-Value="equipment.Name" />
+                                <ValidationMessage For="@(() => equipment.Name)" class="text-danger" />
+                            </div>
+
+                            <!-- Location -->
+                            <div class="col-md-6">
+                                <label for="location" class="form-label">Location <span class="text-danger">*</span></label>
+                                <InputText id="location" class="form-control" @bind-Value="equipment.Location" />
+                                <ValidationMessage For="@(() => equipment.Location)" class="text-danger" />
+                            </div>
+
+                            <!-- Description -->
+                            <div class="col-12">
+                                <label for="description" class="form-label">Description</label>
+                                <InputTextArea id="description" class="form-control" rows="3" @bind-Value="equipment.Description" />
+                                <ValidationMessage For="@(() => equipment.Description)" class="text-danger" />
+                            </div>
+
+                            <!-- Manufacturer -->
+                            <div class="col-md-4">
+                                <label for="manufacturer" class="form-label">Manufacturer</label>
+                                <InputText id="manufacturer" class="form-control" @bind-Value="equipment.Manufacturer" />
+                                <ValidationMessage For="@(() => equipment.Manufacturer)" class="text-danger" />
+                            </div>
+
+                            <!-- Model -->
+                            <div class="col-md-4">
+                                <label for="model" class="form-label">Model</label>
+                                <InputText id="model" class="form-control" @bind-Value="equipment.Model" />
+                                <ValidationMessage For="@(() => equipment.Model)" class="text-danger" />
+                            </div>
+
+                            <!-- Serial Number -->
+                            <div class="col-md-4">
+                                <label for="serialNumber" class="form-label">Serial Number</label>
+                                <InputText id="serialNumber" class="form-control" @bind-Value="equipment.SerialNumber" />
+                                <ValidationMessage For="@(() => equipment.SerialNumber)" class="text-danger" />
+                            </div>
+
+                            <!-- Installation Date -->
+                            <div class="col-md-6">
+                                <label for="installationDate" class="form-label">Installation Date</label>
+                                <InputDate id="installationDate" class="form-control" @bind-Value="equipment.InstallationDate" />
+                                <ValidationMessage For="@(() => equipment.InstallationDate)" class="text-danger" />
+                            </div>
+
+                            <!-- Status -->
+                            <div class="col-md-6">
+                                <label for="status" class="form-label">Status</label>
+                                <InputSelect id="status" class="form-select" @bind-Value="equipment.Status">
+                                    @foreach (var status in Enum.GetValues<EquipmentStatus>())
+                                    {
+                                        <option value="@status">@status</option>
+                                    }
+                                </InputSelect>
+                                <ValidationMessage For="@(() => equipment.Status)" class="text-danger" />
+                            </div>
+
+                            <!-- Last Maintenance Date -->
+                            <div class="col-md-6">
+                                <label for="lastMaintenanceDate" class="form-label">Last Maintenance Date</label>
+                                <InputDate id="lastMaintenanceDate" class="form-control" @bind-Value="equipment.LastMaintenanceDate" />
+                                <ValidationMessage For="@(() => equipment.LastMaintenanceDate)" class="text-danger" />
+                            </div>
+
+                            <!-- Next Maintenance Date -->
+                            <div class="col-md-6">
+                                <label for="nextMaintenanceDate" class="form-label">Next Maintenance Date</label>
+                                <InputDate id="nextMaintenanceDate" class="form-control" @bind-Value="equipment.NextMaintenanceDate" />
+                                <ValidationMessage For="@(() => equipment.NextMaintenanceDate)" class="text-danger" />
+                            </div>
+                        </div>
+
+                        <div class="mt-4 d-flex gap-2">
+                            <button type="submit" class="btn btn-outline-light" disabled="@isSubmitting">
+                                @if (isSubmitting)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status"></span>
+                                }
+                                <i class="bi bi-check-lg"></i> Save Equipment
+                            </button>
+                            <a href="/equipment" class="btn btn-outline-light">
+                                <i class="bi bi-x-lg"></i> Cancel
+                            </a>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private Equipment equipment = new() 
+    { 
+        InstallationDate = DateTime.Today,
+        Status = EquipmentStatus.Operational 
+    };
+    
+    private bool isSubmitting = false;
+
+    private async Task HandleValidSubmit()
+    {
+        isSubmitting = true;
+        try
+        {
+            await EquipmentService.CreateEquipmentAsync(equipment);
+            Navigation.NavigateTo("/equipment");
+        }
+        catch (Exception ex)
+        {
+            // In a real application, you'd want proper error handling
+            Console.WriteLine($"Error creating equipment: {ex.Message}");
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+}

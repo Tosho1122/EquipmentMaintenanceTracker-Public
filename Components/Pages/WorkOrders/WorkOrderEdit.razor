@@ -1,0 +1,267 @@
+@page "/workorders/edit/{id:int}"
+@using Equipment_Maintenance_Tracker.Models
+@using Equipment_Maintenance_Tracker.Services
+@using System.ComponentModel.DataAnnotations
+@inject IWorkOrderService WorkOrderService
+@inject IEquipmentService EquipmentService
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<PageTitle>Edit Work Order</PageTitle>
+
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="row">
+        <div class="col-12">
+            <div class="jumbotron bg-info text-white p-3 rounded mb-4">
+                <h1 class="display-5">
+                    <i class="bi bi-pencil me-3"></i>Edit Work Order
+                </h1>
+                <p class="lead mb-0">Update work order details and status.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (workOrder == null)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+}
+else
+{
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-12">
+                <div class="card jumbotron bg-info">
+                    <div class="card-header p-3 rounded-top mb-0" style="background: transparent;">
+                        <h3 class="card-title mb-0 text-white">
+                            <i class="bi bi-clipboard-data me-2"></i>Work Order Details
+                        </h3>
+                    </div>
+                    <div class="card-body text-white">
+                        <EditForm Model="workOrder" OnValidSubmit="HandleValidSubmit" FormName="WorkOrderEditForm">
+                            <DataAnnotationsValidator />
+                            
+                            <div class="row g-3">
+                                <!-- Title -->
+                                <div class="col-md-8">
+                                    <label for="title" class="form-label">Title <span class="text-danger">*</span></label>
+                                    <InputText id="title" class="form-control" @bind-Value="workOrder.Title" />
+                                    <ValidationMessage For="@(() => workOrder.Title)" class="text-danger" />
+                                </div>
+
+                                <!-- Equipment Selection -->
+                                <div class="col-md-4">
+                                    <label for="equipment" class="form-label">Equipment <span class="text-danger">*</span></label>
+                                    <InputSelect id="equipment" class="form-select" @bind-Value="workOrder.EquipmentId">
+                                        <option value="0">Select Equipment...</option>
+                                        @if (equipmentList != null)
+                                        {
+                                            @foreach (var equipment in equipmentList)
+                                            {
+                                                <option value="@equipment.Id">@equipment.Name - @equipment.Location</option>
+                                            }
+                                        }
+                                    </InputSelect>
+                                    <ValidationMessage For="@(() => workOrder.EquipmentId)" class="text-danger" />
+                                </div>
+
+                                <!-- Description -->
+                                <div class="col-12">
+                                    <label for="description" class="form-label">Description</label>
+                                    <InputTextArea id="description" class="form-control" rows="3" @bind-Value="workOrder.Description" />
+                                    <ValidationMessage For="@(() => workOrder.Description)" class="text-danger" />
+                                </div>
+
+                                <!-- Type and Priority -->
+                                <div class="col-md-6">
+                                    <label for="type" class="form-label">Type <span class="text-danger">*</span></label>
+                                    <InputSelect id="type" class="form-select" @bind-Value="workOrder.Type">
+                                        @foreach (var type in Enum.GetValues<WorkOrderType>())
+                                        {
+                                            <option value="@type">@type</option>
+                                        }
+                                    </InputSelect>
+                                    <ValidationMessage For="@(() => workOrder.Type)" class="text-danger" />
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label for="priority" class="form-label">Priority</label>
+                                    <InputSelect id="priority" class="form-select" @bind-Value="workOrder.Priority">
+                                        @foreach (var priority in Enum.GetValues<WorkOrderPriority>())
+                                        {
+                                            <option value="@priority">@priority</option>
+                                        }
+                                    </InputSelect>
+                                    <ValidationMessage For="@(() => workOrder.Priority)" class="text-danger" />
+                                </div>
+
+                                <!-- Status -->
+                                <div class="col-md-6">
+                                    <label for="status" class="form-label">Status</label>
+                                    <InputSelect id="status" class="form-select" @bind-Value="workOrder.Status">
+                                        @foreach (var status in Enum.GetValues<WorkOrderStatus>())
+                                        {
+                                            <option value="@status">@status</option>
+                                        }
+                                    </InputSelect>
+                                    <ValidationMessage For="@(() => workOrder.Status)" class="text-danger" />
+                                </div>
+
+                                <!-- Assigned To -->
+                                <div class="col-md-6">
+                                    <label for="assignedTo" class="form-label">Assigned To</label>
+                                    <InputText id="assignedTo" class="form-control" @bind-Value="workOrder.AssignedTo" />
+                                    <ValidationMessage For="@(() => workOrder.AssignedTo)" class="text-danger" />
+                                </div>
+
+                                <!-- Scheduled Date -->
+                                <div class="col-md-6">
+                                    <label for="scheduledDate" class="form-label">Scheduled Date</label>
+                                    <InputDate id="scheduledDate" class="form-control" @bind-Value="workOrder.ScheduledDate" />
+                                    <ValidationMessage For="@(() => workOrder.ScheduledDate)" class="text-danger" />
+                                </div>
+
+                                <!-- Completed Date -->
+                                <div class="col-md-6">
+                                    <label for="completedDate" class="form-label">Completed Date</label>
+                                    <InputDate id="completedDate" class="form-control" @bind-Value="workOrder.CompletedDate" />
+                                    <ValidationMessage For="@(() => workOrder.CompletedDate)" class="text-danger" />
+                                </div>
+
+                                <!-- Estimated Cost -->
+                                <div class="col-md-6">
+                                    <label for="estimatedCost" class="form-label">Estimated Cost</label>
+                                    <InputNumber id="estimatedCost" class="form-control" @bind-Value="workOrder.EstimatedCost" step="0.01" />
+                                    <ValidationMessage For="@(() => workOrder.EstimatedCost)" class="text-danger" />
+                                </div>
+
+                                <!-- Actual Cost -->
+                                <div class="col-md-6">
+                                    <label for="actualCost" class="form-label">Actual Cost</label>
+                                    <InputNumber id="actualCost" class="form-control" @bind-Value="workOrder.ActualCost" step="0.01" />
+                                    <ValidationMessage For="@(() => workOrder.ActualCost)" class="text-danger" />
+                                </div>
+
+                                <!-- Completion Notes -->
+                                <div class="col-12">
+                                    <label for="completionNotes" class="form-label">Completion Notes</label>
+                                    <InputTextArea id="completionNotes" class="form-control" rows="3" @bind-Value="workOrder.CompletionNotes" />
+                                    <ValidationMessage For="@(() => workOrder.CompletionNotes)" class="text-danger" />
+                                </div>
+
+                                <!-- Created Date (Read Only) -->
+                                <div class="col-md-6">
+                                    <label for="createdDate" class="form-label">Created Date</label>
+                                    <input id="createdDate" class="form-control" value="@workOrder.CreatedDate.ToString("MM/dd/yyyy HH:mm")" readonly />
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <div class="d-flex gap-2">
+                                        <button type="submit" class="btn btn-outline-light" disabled="@isSubmitting">
+                                            @if (isSubmitting)
+                                            {
+                                                <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                            }
+                                            else
+                                            {
+                                                <i class="bi bi-check-lg me-2"></i>
+                                            }
+                                            Update Work Order
+                                        </button>
+                                        <a href="/workorders" class="btn btn-outline-light">
+                                            <i class="bi bi-x-lg me-2"></i>Cancel
+                                        </a>
+                                        <a href="/workorders/details/@Id" class="btn btn-outline-light">
+                                            <i class="bi bi-eye me-2"></i>View Details
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+
+                            @if (!string.IsNullOrEmpty(errorMessage))
+                            {
+                                <div class="row mt-3">
+                                    <div class="col-12">
+                                        <div class="alert alert-danger">
+                                            @errorMessage
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </EditForm>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    [SupplyParameterFromForm]
+    private WorkOrder workOrder { get; set; } = new();
+
+    private IEnumerable<Equipment>? equipmentList;
+    private bool isSubmitting = false;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        try
+        {
+            workOrder = await WorkOrderService.GetWorkOrderByIdAsync(Id) ?? new WorkOrder();
+            
+            if (workOrder.Id == 0)
+            {
+                Navigation.NavigateTo("/workorders");
+                return;
+            }
+            
+            equipmentList = await EquipmentService.GetAllEquipmentAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error loading work order: {ex.Message}";
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        isSubmitting = true;
+        errorMessage = null;
+
+        try
+        {
+            if (workOrder.EquipmentId == 0)
+            {
+                errorMessage = "Please select an equipment.";
+                return;
+            }
+
+            await WorkOrderService.UpdateWorkOrderAsync(workOrder);
+            Navigation.NavigateTo("/workorders");
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error updating work order: {ex.Message}";
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+    }
+}

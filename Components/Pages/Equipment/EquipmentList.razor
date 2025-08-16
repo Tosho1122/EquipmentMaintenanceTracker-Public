@@ -1,0 +1,266 @@
+@page "/equipment"
+@page "/equipment/list"
+@using Equipment_Maintenance_Tracker.Models
+@using Equipment_Maintenance_Tracker.Services
+@inject IEquipmentService EquipmentService
+@inject IWorkOrderService WorkOrderService
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<PageTitle>Equipment List</PageTitle>
+
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="row">
+        <div class="col-12">
+            <div class="jumbotron bg-info text-white p-3 rounded mb-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="display-5">
+                            <i class="bi bi-gear-wide-connected me-3"></i>Equipment Management
+                        </h1>
+                        <p class="lead mb-0">Manage your equipment inventory, track maintenance schedules, and monitor equipment health.</p>
+                    </div>
+                    <a href="/equipment/create" class="btn btn-outline-light btn-lg">
+                        <i class="bi bi-plus"></i> Add Equipment
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+
+            <!-- Search and Filter Section -->
+            <div class="jumbotron bg-info text-white p-3 rounded mb-4">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label for="searchTerm" class="form-label text-white">
+                            <i class="bi bi-search me-2"></i>Search Equipment
+                        </label>
+                        <input type="text" class="form-control" id="searchTerm" 
+                               @bind="searchTerm" @onkeypress="OnSearchKeyPress"
+                               placeholder="Search by name, location, or description..." />
+                    </div>
+                    <div class="col-md-4">
+                        <label for="statusFilter" class="form-label text-white">
+                            <i class="bi bi-funnel me-2"></i>Status Filter
+                        </label>
+                        <select class="form-select" id="statusFilter" @bind="selectedStatus">
+                            <option value="">All Statuses</option>
+                            @foreach (var status in Enum.GetValues<EquipmentStatus>())
+                            {
+                                <option value="@status">@status</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <button class="btn btn-outline-light me-2" @onclick="SearchEquipment">
+                            <i class="bi bi-search"></i> Search
+                        </button>
+                        <button class="btn btn-outline-light" @onclick="ClearSearch">
+                            <i class="bi bi-x-circle"></i> Clear
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Equipment List -->
+            @if (isLoading)
+            {
+                <div class="text-center py-5">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            }
+            else if (equipmentList?.Any() == true)
+            {
+                <div class="jumbotron bg-info text-white p-3 rounded">
+                    <h5 class="mb-3">
+                        <i class="bi bi-list-ul me-2"></i>Equipment List
+                    </h5>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0 rounded overflow-hidden">
+                            <thead>
+                                <tr>
+                                    <th>
+                                        <i class="bi bi-gear me-2"></i>Name
+                                    </th>
+                                    <th>
+                                        <i class="bi bi-geo-alt me-2"></i>Location
+                                    </th>
+                                    <th>
+                                        <i class="bi bi-activity me-2"></i>Status
+                                    </th>
+                                    <th>
+                                        <i class="bi bi-wrench me-2"></i>Last Maintenance
+                                    </th>
+                                    <th>
+                                        <i class="bi bi-calendar-event me-2"></i>Next Maintenance
+                                    </th>
+                                    <th>
+                                        <i class="bi bi-clipboard-check me-2"></i>Work Orders
+                                    </th>
+                                    <th>
+                                        <i class="bi bi-tools me-2"></i>Actions
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                    @foreach (var equipment in equipmentList)
+                                    {
+                                        <tr style="background: linear-gradient(to right, #e9ecef, #dee2e6, #e9ecef) !important;">
+                                            <td class="align-middle">
+                                                <div class="d-flex flex-column justify-content-center">
+                                                    <strong>@equipment.Name</strong>
+                                                    @if (!string.IsNullOrEmpty(equipment.Description))
+                                                    {
+                                                        <small class="text-muted">@equipment.Description</small>
+                                                    }
+                                                </div>
+                                            </td>
+                                            <td class="align-middle">@equipment.Location</td>
+                                            <td class="align-middle">
+                                                <span class="badge @GetStatusBadgeClass(equipment.Status)">
+                                                    @equipment.Status
+                                                </span>
+                                            </td>
+                                            <td class="align-middle">@equipment.LastMaintenanceDate?.ToString("MM/dd/yyyy")</td>
+                                            <td class="align-middle">
+                                                @if (equipment.NextMaintenanceDate.HasValue)
+                                                {
+                                                    var isOverdue = equipment.NextMaintenanceDate < DateTime.Now;
+                                                    <span class="@(isOverdue ? "text-danger fw-bold" : "")">
+                                                        @equipment.NextMaintenanceDate?.ToString("MM/dd/yyyy")
+                                                    </span>
+                                                }
+                                            </td>
+                                            <td class="align-middle">
+                                                @if (workOrderCounts.ContainsKey(equipment.Id))
+                                                {
+                                                    <span class="badge bg-primary">@workOrderCounts[equipment.Id]</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary">0</span>
+                                                }
+                                            </td>
+                                            <td class="align-middle">
+                                                <div class="btn-group btn-group-sm">
+                                                    <a href="/equipment/edit/@equipment.Id" class="btn btn-outline-primary">
+                                                        <i class="bi bi-pencil"></i>
+                                                    </a>
+                                                    <a href="/workorders/create?equipmentId=@equipment.Id" class="btn btn-outline-success">
+                                                        <i class="bi bi-plus"></i>
+                                                    </a>
+                                                    <button class="btn btn-outline-danger" @onclick="() => DeleteEquipment(equipment.Id)">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+            }
+            else
+            {
+                <div class="jumbotron bg-info text-white p-3 rounded text-center">
+                    <div>
+                        <i class="bi bi-inbox fs-1"></i>
+                        <h4 class="text-white">No Equipment Found</h4>
+                        <p class="text-white mb-0">Try adjusting your search criteria or add new equipment.</p>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private IEnumerable<Equipment>? equipmentList;
+    private Dictionary<int, int> workOrderCounts = new();
+    private string searchTerm = string.Empty;
+    private EquipmentStatus? selectedStatus = null;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadEquipment();
+    }
+
+    private async Task LoadEquipment()
+    {
+        isLoading = true;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(searchTerm) && !selectedStatus.HasValue)
+            {
+                equipmentList = await EquipmentService.GetAllEquipmentAsync();
+            }
+            else
+            {
+                equipmentList = await EquipmentService.SearchEquipmentAsync(searchTerm, selectedStatus);
+            }
+
+            // Load work order counts for each equipment
+            workOrderCounts.Clear();
+            if (equipmentList != null)
+            {
+                foreach (var equipment in equipmentList)
+                {
+                    var count = await WorkOrderService.GetWorkOrderCountByEquipmentIdAsync(equipment.Id);
+                    workOrderCounts[equipment.Id] = count;
+                }
+            }
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task SearchEquipment()
+    {
+        await LoadEquipment();
+    }
+
+    private async Task ClearSearch()
+    {
+        searchTerm = string.Empty;
+        selectedStatus = null;
+        await LoadEquipment();
+    }
+
+    private async Task OnSearchKeyPress(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await SearchEquipment();
+        }
+    }
+
+    private async Task DeleteEquipment(int id)
+    {
+        if (await EquipmentService.DeleteEquipmentAsync(id))
+        {
+            await LoadEquipment();
+        }
+    }
+
+    private string GetStatusBadgeClass(EquipmentStatus status)
+    {
+        return status switch
+        {
+            EquipmentStatus.Operational => "bg-success",
+            EquipmentStatus.MaintenanceRequired => "bg-warning text-dark",
+            EquipmentStatus.OutOfService => "bg-danger",
+            EquipmentStatus.Decommissioned => "bg-secondary",
+            _ => "bg-secondary"
+        };
+    }
+}

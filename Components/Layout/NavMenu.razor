@@ -1,0 +1,43 @@
+@using Microsoft.AspNetCore.Components.Routing
+
+<nav class="navbar navbar-expand-lg navbar-dark" style="background-color: var(--dark-blue);">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">EQUIPMENT MAINTENANCE TRACKER</a>
+        
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="/" Match="NavLinkMatch.All">
+                        <i class="bi bi-house-door-fill"></i>
+                        <span class="nav-text">Home</span>
+                    </NavLink>
+                </li>
+                
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="/equipment">
+                        <i class="bi bi-gear-wide-connected"></i>
+                        <span class="nav-text">Equipment</span>
+                    </NavLink>
+                </li>
+                
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="/workorders">
+                        <i class="bi bi-clipboard-check"></i>
+                        <span class="nav-text">Work Orders</span>
+                    </NavLink>
+                </li>
+                
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="/reports">
+                        <i class="bi bi-graph-up"></i>
+                        <span class="nav-text">Reports</span>
+                    </NavLink>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>

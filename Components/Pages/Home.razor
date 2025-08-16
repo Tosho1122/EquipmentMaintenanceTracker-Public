@@ -1,0 +1,60 @@
+﻿@page "/"
+
+<PageTitle>Equipment Maintenance Tracker</PageTitle>
+
+<div class="container-fluid">
+    <!-- Hero Section -->
+    <div class="row">
+        <div class="col-12">
+            <div class="jumbotron bg-primary text-white p-3 rounded mb-4">
+                <h1 class="display-4">Equipment Maintenance Tracker</h1>
+                <p class="lead">Manage your equipment maintenance schedules, work orders, and track the health of all your assets in one centralized location.</p>
+                <hr class="my-4 border-white">
+                <p>Get started by viewing your equipment inventory or adding new equipment to the system.</p>
+                
+                <!-- Primary action buttons -->
+                <a class="btn btn-light btn-lg" href="/equipment" role="button">
+                    <i class="bi bi-tools"></i> View Equipment
+                </a>
+                <a class="btn btn-outline-light btn-lg ms-2" href="/equipment/create" role="button">
+                    <i class="bi bi-plus-circle"></i> Add Equipment
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Work Orders Jumbotron -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="jumbotron bg-info text-white p-3 rounded">
+                <h2 class="display-5">
+                    <i class="bi bi-clipboard-check me-3"></i>Work Orders
+                </h2>
+                <p class="lead">Create and manage work orders for preventive and corrective maintenance tasks.</p>
+                <p>Track maintenance schedules, assign technicians, and monitor completion status.</p>
+                <a class="btn btn-light btn-lg" href="/workorders" role="button">
+                    <i class="bi bi-clipboard-check"></i> View Work Orders
+                </a>
+                <a class="btn btn-outline-light btn-lg ms-2" href="/workorders/create" role="button">
+                    <i class="bi bi-plus-circle"></i> Create Work Order
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reports Jumbotron -->
+    <div class="row">
+        <div class="col-12">
+            <div class="jumbotron bg-info text-white p-3 rounded">
+                <h2 class="display-5">
+                    <i class="bi bi-graph-up me-3"></i>Reports & Analytics
+                </h2>
+                <p class="lead">Generate comprehensive reports and analyze maintenance trends.</p>
+                <p>Optimize your operations with detailed insights and performance metrics.</p>
+                <a class="btn btn-light btn-lg" href="/reports" role="button">
+                    <i class="bi bi-graph-up"></i> View Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
